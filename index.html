@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>TRC TCG Centering</title>
+<title>TRC TCG Centering · Precision Engine 2.0</title>
 <meta name="description" content="วัดเซ็นเตอร์การ์ดจากรูปถ่าย ดัดภาพให้ตรง หาขอบอัตโนมัติ และสร้างภาพสรุปผล">
 <meta name="theme-color" content="#0B0B0C">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -182,7 +182,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
 <div class="wrap">
   <header>
     <div>
-      <p class="eyebrow">CENTERING LAB</p>
+      <p class="eyebrow">CENTERING LAB · PRECISION ENGINE 2.0</p>
       <h1>TRC TCG</h1>
       <p class="sub">เลือกรูปหน้าและหลังการ์ด ระบบจะหามุม ดัดภาพให้ตรง แล้วหาขอบให้อัตโนมัติ ทุกขั้นลากแก้เองได้ เลือก 2 รูปพร้อมกันได้ รูปแรกเป็นหน้า รูปที่สองเป็นหลัง</p>
     </div>
@@ -280,6 +280,14 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
               <option value="small">ไซซ์เล็ก 59 × 86 มม.</option>
             </select>
           </label>
+          <label class="field" for="profile">ประเภทขอบ / Detection profile
+            <select id="profile"><option value="auto">Auto / ทั่วไป</option><option value="yellow">Vintage · ขอบเหลือง</option><option value="silver">Modern · ขอบเงิน</option><option value="back">Pokémon · หลังขอบน้ำเงิน</option><option value="slab">Slab · วางมุมการ์ดเอง</option></select>
+          </label>
+          <label class="field" for="warpMode">การแก้ภาพ
+            <select id="warpMode"><option value="standard">Standard · Homography</option><option value="curved">Curved · Coons patch (ทดลอง)</option><option value="precision">Precision · เปรียบเทียบทั้งสองแบบ</option></select>
+          </label>
+          <details><summary>แก้ความบิดเบี้ยวเลนส์ (ทดลอง)</summary><label class="field" for="lens">Radial k1 (0 = ปิด) <output id="lensVal">0.000</output><input id="lens" type="range" min="-0.2" max="0.2" step="0.005" value="0"></label><p class="hint">ใช้เฉพาะเมื่อทราบค่าจากการสอบเทียบเลนส์ หรือทดลองเทียบกับภาพอ้างอิง การปรับจะหามุมใหม่</p></details>
+          <p class="hint" id="profileHint"></p>
           <div class="actions"><button class="btn" type="button" id="redetectC">หามุมอัตโนมัติอีกครั้ง</button><button class="btn" type="button" id="straighten">ทำขอบให้ตรง</button></div>
         </section>
       </div>
@@ -294,7 +302,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
             <div class="ro"><span class="k">บน / ล่าง</span><span class="v" id="tb">–</span><div class="bar"><i id="tbBar"></i><b></b></div></div>
           </div>
           <div class="verdict" id="verdict"><strong id="vTitle">–</strong><small id="vSub"></small></div>
-          <p class="crit" id="crit"></p>
+          <p class="crit" id="crit"></p><p class="hint">PSA 10: หน้า 55/45 หลัง 75/25 โดยประมาณ · เกณฑ์ระดับอื่นและค่ายอื่นเป็นค่าอ้างอิงจากโค้ดเดิม ยังไม่ได้ยืนยันล่าสุด · ไม่ใช่คะแนนเกรดจริง</p>
           <table>
             <thead><tr><th>ด้าน</th><th class="n">พิกเซล</th><th class="n">มม. (ประมาณ)</th></tr></thead>
             <tbody id="gapRows"></tbody>
@@ -361,8 +369,11 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
             <button class="btn" type="button" data-c="2">กลับไปที่เส้น</button>
           </div>
           <p class="hint">ลากในภาพขยายเพื่อเลื่อนดูรอบๆ ลากที่เส้นที่เลือกเพื่อขยับแบบละเอียด ซูมด้วยปุ่ม ล้อเมาส์ หรือใช้สองนิ้ว</p>
-          <p class="hint">วางเส้นให้ทับรอยต่อสีพอดี กดลูกศรบนคีย์บอร์ดเพื่อเลื่อนทีละพิกเซล (Shift = 10)</p>
+          <p class="hint">วางเส้นให้ทับรอยต่อสีพอดี กดลูกศรบนคีย์บอร์ดเพื่อเลื่อนทีละพิกเซล (Shift = 10, Alt = 0.1)</p>
           <div class="actions"><button class="btn" type="button" id="redetectL">หาขอบอัตโนมัติอีกครั้ง</button></div>
+          <p class="label">Detection quality · heuristic</p><p class="status warn" id="qualityStatus"></p><div id="edgeQuality" class="hint"></div><p class="hint" id="precisionInfo"></p>
+          <label class="hint"><input type="checkbox" id="confirmEdges"> ฉันตรวจมุมและเส้นขอบทั้ง 8 เส้นแล้ว (ไม่ใช่ขอบกรอบ Slab) และยืนยันตำแหน่งที่ใช้วัด</label>
+          <p class="hint">ต้องยืนยันก่อนสรุปผลและบันทึกภาพ · คะแนนคุณภาพเป็นสัญญาณจากภาพ ไม่ใช่ความน่าจะเป็นของเกรด</p>
         </section>
       </div>
 
@@ -398,6 +409,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
   const nameOf = k => (k[0] === 'o' ? 'ขอบนอก ' : 'ขอบใน ') + SIDE_TH[k[1]];
   const S = { src:null, srcData:null, step:1, corners:null, csel:0, lines:null, sel:'iL', side:'front', size:'std',
               drag:false, dragOff:null, ptr:null, lz:{1:6, 2:8}, pan:{x:0, y:0}, ldrag:null, results:{}, mid:0, tpl:'lab', defects:[], slots:{ front:null, back:null }, isSample:false, scale:1, dpr:1, lastW:0, margin:0, mm:[63,88] };
+  Object.assign(S, {profile:'auto', warpMode:'standard', lens:0, edgeQuality:{}, confirmed:false, cornerQuality:'pending', precisionText:''});
   const GR = {
     front: [[55,'PSA 10'],[60,'PSA 9'],[65,'PSA 8'],[70,'PSA 7']],
     back:  [[75,'PSA 10'],[90,'PSA 9']]
@@ -603,14 +615,16 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
     const full = { ok:true, cropped:true, pts:[{x:0,y:0},{x:W,y:0},{x:W,y:H},{x:0,y:H}] };
     const fallback = () => { const ix = W*0.1, iy = H*0.1; return { ok:false, pts:[{x:ix,y:iy},{x:W-ix,y:iy},{x:W-ix,y:H-iy},{x:ix,y:H-iy}] }; };
     const r = W/H;
-    for (const [a,b] of Object.values(SIZES)){ const cr = a/b; if (Math.abs(r-cr)/cr < 0.03 || Math.abs(r-1/cr)/(1/cr) < 0.03) return full; }
+    if (S.profile === 'slab') return {...fallback(), slab:true};
+    const ratioMatch = Object.values(SIZES).some(([a,b]) => Math.abs(r-a/b)/(a/b)<0.03 || Math.abs(r-b/a)/(b/a)<0.03);
+    const uncertainFull = () => ({...full, ok:false, cropped:true});
 
     const s = Math.min(1, 640/Math.max(W,H)), w = Math.max(16, Math.round(W*s)), h = Math.max(16, Math.round(H*s));
     an.width = w; an.height = h;
     const ac = an.getContext('2d', { willReadFrequently:true }); ac.drawImage(work, 0, 0, w, h);
     const d = ac.getImageData(0,0,w,h).data, N = w*h;
     const mask = cardMask(d, w, h);
-    if (!mask) return fallback();
+    if (!mask) return ratioMatch ? uncertainFull() : fallback();
 
     const lab = new Int32Array(N), stack = new Int32Array(N); let cur = 0, best = 0, bestN = 0;
     for (let p = 0; p < N; p++){
@@ -625,8 +639,8 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
       }
       if (n > bestN){ bestN = n; best = cur; }
     }
-    if (bestN < N*0.08) return fallback();
-    if (bestN > N*0.96) return full;
+    if (bestN < N*0.08) return ratioMatch ? uncertainFull() : fallback();
+    if (bestN > N*0.96) return uncertainFull();
 
     const left = new Int32Array(h).fill(-1), right = new Int32Array(h).fill(-1), top = new Int32Array(w).fill(-1), bot = new Int32Array(w).fill(-1);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
@@ -689,9 +703,12 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
       }
     }
     const sc = p => ({ x:Math.max(0, Math.min(W, p.x/s)), y:Math.max(0, Math.min(H, p.y/s)) });
-    q = q.map(sc);
+    q = q.map(sc); mids=mids?mids.map(sc):null;
+    // Refine the coarse quadrilateral against original working pixels, away from rounded corners.
+    const refined = S.warpMode === "standard" ? refineQuad(q) : null;
+    if (refined) { if(mids){const old=straightMids(q),next=straightMids(refined);mids=mids.map((p,i)=>({x:p.x+next[i].x-old[i].x,y:p.y+next[i].y-old[i].y}));} q = refined; }
     if (!convex(q) || quadArea(q) < W*H*0.06) return fallback();
-    return { ok:true, pts:q, mids: mids ? mids.map(sc) : null };
+    return { ok:true, pts:q, mids };
   }
   /* Parabola fit for a card edge: x = f(y) for left/right, y = f(x) for top/bottom. Robust to sparkle outliers. */
   function fitQuad(pts, vert){
@@ -713,6 +730,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
      square); the remaining bow of each edge is a quadratic curve, blended across the card as a Coons patch. */
   function curveModel(){
     if (!S.corners || !S.mids) return null;
+    if(!convex(S.corners))return null;
     const q = orderQuad(S.corners);
     if (!convex(q) || quadArea(q) < 400) return null;
     const U = [{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}];
@@ -730,7 +748,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
       const T = bz(P00, cT, P10, s), B = bz(P01, cB, P11, s), L = bz(P00, cL, P01, t), R = bz(P10, cR, P11, t);
       return { x:(1-t)*T.x + t*B.x + (1-s)*L.x + s*R.x - s, y:(1-t)*T.y + t*B.y + (1-s)*L.y + s*R.y - t };
     };
-    const edge = (i, t) => i === 0 ? bz(P00, cT, P10, t) : i === 1 ? bz(P10, cR, P11, t) : i === 2 ? bz(P01, cB, P11, 1-t) : bz(P00, cL, P01, 1-t);
+    const edge = (i,t) => S.warpMode!=='curved' ? {x:U[i].x+(U[(i+1)%4].x-U[i].x)*t,y:U[i].y+(U[(i+1)%4].y-U[i].y)*t} : i === 0 ? bz(P00, cT, P10, t) : i === 1 ? bz(P10, cR, P11, t) : i === 2 ? bz(P01, cB, P11, 1-t) : bz(P00, cL, P01, 1-t);
     const bowU = { T:Math.abs(mu[0].y), R:Math.abs(mu[1].x - 1), B:Math.abs(mu[2].y - 1), L:Math.abs(mu[3].x) };
     return { q, Hn, coons, edge, toSrc: p => ap(Hn, p), bowU };
   }
@@ -743,6 +761,31 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
     return { max:all[side], side };
   }
 
+  function edgeStrength(data,w,h,x,y,dx,dy,profile){
+    const a=Math.round(x-dx), b=Math.round(y-dy), c=Math.round(x+dx), e=Math.round(y+dy);
+    if(a<0||b<0||c<0||e<0||a>=w||c>=w||b>=h||e>=h) return 0;
+    const i=(b*w+a)*4,j=(e*w+c)*4, dr=data[j]-data[i],dg=data[j+1]-data[i+1],db=data[j+2]-data[i+2];
+    const lum=(dr+dg+db)/3, ch1=dr-dg, ch2=(dr+dg)/2-db;
+    return profile==='silver' ? Math.hypot(lum*1.7,ch1*.7,ch2*.7) : (profile==='yellow'||profile==='back') ? Math.hypot(lum*.6,ch1,ch2*1.5) : Math.hypot(dr,dg,db);
+  }
+  function parabPeak(a,b,c){ const den=a-2*b+c; return den < -1e-6 ? Math.max(-.5,Math.min(.5,.5*(a-c)/den)) : 0; }
+  function refineQuad(q){
+    const {data}=S.srcData,w=work.width,h=work.height,ls=[];
+    for(let k=0;k<4;k++){
+      const a=q[k],b=q[(k+1)%4],len=dist2(a,b),nx=-(b.y-a.y)/len,ny=(b.x-a.x)/len;
+      if(!Number.isFinite(nx)||len<20)return null;
+      const rad=Math.min(12,Math.max(3,Math.round(Math.max(w,h)*.004))),pts=[];
+      for(let i=0;i<35;i++){
+        const t=.18+.64*i/34,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
+        const vals=[]; for(let j=-rad;j<=rad;j++) vals.push(edgeStrength(data,w,h,x+nx*j,y+ny*j,nx,ny,'auto'));
+        let j=vals.indexOf(Math.max(...vals)); if(j===0||j===vals.length-1||vals[j]<15)continue;
+        const off=j-rad+parabPeak(vals[j-1],vals[j],vals[j+1]);pts.push({x:x+nx*off,y:y+ny*off});
+      }
+      if(pts.length<18)return null; ls.push(fitLine(pts));
+    }
+    const out=q.map((_,k)=>inter(ls[(k+3)%4],ls[k]));
+    return out.every((v,k)=>v&&v.x>=0&&v.x<=w&&v.y>=0&&v.y<=h&&dist2(v,q[k])<Math.max(w,h)*.015)&&convex(out)?out:null;
+  }
   /* ---------- warp to a flat card ---------- */
   function makeFlat(){
     const M = curveModel(); if (!M) return false;
@@ -750,14 +793,15 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
     const [mw, mh] = SIZES[S.size];
     const wq = (dist2(q[0],q[1]) + dist2(q[3],q[2]))/2, hq = (dist2(q[0],q[3]) + dist2(q[1],q[2]))/2;
     const land = wq > hq, rw = land ? mh : mw, rh = land ? mw : mh;
-    const long = Math.max(600, Math.min(1600, Math.max(dist2(q[0],q[1]), dist2(q[3],q[2]), dist2(q[0],q[3]), dist2(q[1],q[2]))));
+    const long = Math.max(400, Math.min(2400, Math.max(dist2(q[0],q[1]), dist2(q[3],q[2]), dist2(q[0],q[3]), dist2(q[1],q[2]))));
     let cw, ch; if (rh >= rw){ ch = Math.round(long); cw = Math.round(long*rw/rh); } else { cw = Math.round(long); ch = Math.round(long*rh/rw); }
     const m = Math.round(Math.max(cw,ch)*0.035), OW = cw+2*m, OH = ch+2*m;
     const h = M.Hn;
     flat.width = OW; flat.height = OH;
     const img = fctx.createImageData(OW, OH), o = img.data, sd = S.srcData.data, sw = work.width, sh = work.height, px = [0,0,0,0];
     for (let v = 0, i = 0; v < OH; v++) for (let u = 0; u < OW; u++, i += 4){
-      const cp = M.coons((u + 0.5 - m)/cw, (v + 0.5 - m)/ch), uu = cp.x, vv = cp.y, den = h[6]*uu + h[7]*vv + 1;
+      const su=(u+0.5-m)/cw, sv=(v+0.5-m)/ch;
+      const cp = S.warpMode === 'curved' ? M.coons(su,sv) : {x:su,y:sv}, uu = cp.x, vv = cp.y, den = h[6]*uu + h[7]*vv + 1;
       const x = (h[0]*uu + h[1]*vv + h[2])/den - 0.5, y = (h[3]*uu + h[4]*vv + h[5])/den - 0.5;
       if (bilinear(sd, sw, sh, x, y, px)){ o[i] = px[0]; o[i+1] = px[1]; o[i+2] = px[2]; }
       else { o[i] = o[i+1] = o[i+2] = 128; }
@@ -786,10 +830,11 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
     const winOut = Math.max(3, Math.round(Math.max(w,h)*0.025)), winIn = Math.max(2, Math.round(Math.max(w,h)*0.015));
     /* Outer edge: strongest edge near where the corners put it. The window reaches further outward than
        inward, so a thin border's inner edge stays out of reach. out = -1 means "outside" is toward index 0. */
+    const outerSources=[];
     const snap = (p, at, out) => {
       const lo = Math.max(1, out < 0 ? at-winOut : at-winIn), hi = Math.min(p.length-2, out < 0 ? at+winIn : at+winOut);
       let bi = at, bv = -1; for (let i = lo; i <= hi; i++) if (p[i] > bv){ bv = p[i]; bi = i; }
-      return bv >= 12 ? bi : at;
+      outerSources.push(bv>=12?"coarse":"fallback");return bv >= 12 ? bi : at;
     };
     const oL = snap(cP, Math.round(M*s), -1), oR = snap(cP, Math.round((W-M)*s)-1, 1);
     const oT = snap(rP, Math.round(M*s), -1), oB = snap(rP, Math.round((H-M)*s)-1, 1);
@@ -839,12 +884,67 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
       return start + dir*(i+j)/2;
     };
     const ya = oT + ch*0.3, yb = oT + ch*0.7, xa = oL + cw*0.3, xb = oL + cw*0.7;
-    const iL = stepEdge('x', oL,  1, ya, yb, cw) ?? walk('x', oL,  1, ya, yb, cw) ?? oL + cw*0.045;
-    const iR = stepEdge('x', oR, -1, ya, yb, cw) ?? walk('x', oR, -1, ya, yb, cw) ?? oR - cw*0.045;
-    const iT = stepEdge('y', oT,  1, xa, xb, ch) ?? walk('y', oT,  1, xa, xb, ch) ?? oT + ch*0.045;
-    const iB = stepEdge('y', oB, -1, xa, xb, ch) ?? walk('y', oB, -1, xa, xb, ch) ?? oB - ch*0.045;
-    const r = v => Math.round(v/s);
-    S.lines = { oL:r(oL), oR:r(oR+1), oT:r(oT), oB:r(oB+1), iL:r(iL), iR:r(iR+1), iT:r(iT), iB:r(iB+1) };
+    const specs={iL:['x',oL,1,ya,yb,cw],iR:['x',oR,-1,ya,yb,cw],iT:['y',oT,1,xa,xb,ch],iB:['y',oB,-1,xa,xb,ch]};
+    const coarse={}; S.edgeQuality={};["oL","oR","oT","oB"].forEach((k,i)=>S.edgeQuality[k]={source:outerSources[i],support:0,spread:null});
+    for(const [k,args] of Object.entries(specs)){
+      const step=stepEdge(...args), walked=step==null?walk(...args):null;
+      coarse[k]=step??walked??(args[1]+args[2]*args[5]*.045);
+      S.edgeQuality[k]={source:step!=null?'step':walked!=null?'walk':'fallback', support:0, spread:null};
+    }
+    const r=v=>v/s;
+    S.lines={oL:r(oL),oR:r(oR+1),oT:r(oT),oB:r(oB+1),iL:r(coarse.iL),iR:r(coarse.iR+1),iT:r(coarse.iT),iB:r(coarse.iB+1)};
+    refineBorders(); S.confirmed=false; S.precisionText='';
+  }
+  function refineBorders(){
+    const L=S.lines,w=flat.width,h=flat.height,{data}=fctx.getImageData(0,0,w,h);
+    // Independent scanlines around coarse candidate, median position and MAD spread.
+    for(const k of KEYS){
+      const vert=isV(k), dim=vert?w:h, a=vert?L.oT:L.oL,b=vert?L.oB:L.oR;
+      const seed=L[k], rad=Math.max(3,Math.min(18,Math.round(dim*(k[0]==='o'?.006:.012)))), hits=[];
+      const old=S.edgeQuality[k]||{source:'coarse',support:0,spread:null};
+      for(let n=0;n<31;n++){
+        const along=a+(b-a)*(.18+.64*n/30),vals=[];
+        for(let d=-rad;d<=rad;d++){
+          const q=Math.round(seed)+d;
+          const strength=edgeStrength(data,w,h,vert?q:along,vert?along:q,vert?1:0,vert?0:1,S.profile);
+          vals.push(strength);
+        }
+        const i=vals.indexOf(Math.max(...vals)), max=vals[i];
+        if(i===0||i===vals.length-1||max<13)continue;
+        hits.push(Math.round(seed)+i-rad+parabPeak(vals[i-1],max,vals[i+1]));
+      }
+      if(hits.length){const med=median(hits),mad=median(hits.map(x=>Math.abs(x-med))),inliers=hits.filter(x=>Math.abs(x-med)<=Math.max(1.5,3*mad));
+        old.support=inliers.length/31;old.spread=mad;
+        if(old.source!=='fallback' && old.support>=.45 && mad<=3){L[k]=Math.round(median(inliers)*100)/100;}
+      }
+      S.edgeQuality[k]=old;
+    }
+  }
+  function validLines(L){
+    return !!L&&KEYS.every(k=>Number.isFinite(L[k]))&&0<=L.oL&&L.oL<L.iL&&L.iL<L.iR&&L.iR<L.oR&&L.oR<=flat.width&&0<=L.oT&&L.oT<L.iT&&L.iT<L.iB&&L.iB<L.oB&&L.oB<=flat.height;
+  }
+  function qualityUI(){
+    if(!S.lines)return;
+    const qs=KEYS.map(k=>S.edgeQuality[k]||{}), bad=qs.filter(q=>q.source==='fallback'||q.support<.55||q.spread==null||q.spread>2).length;
+    const el=$('qualityStatus'), score=Math.round(qs.reduce((sum,q)=>sum+(q.source==='fallback'?0:(q.support||0)*Math.exp(-(q.spread??8)/4)),0)/8*100);
+    el.classList.toggle('warn',!S.confirmed);el.textContent=S.confirmed?'ยืนยันตำแหน่งโดยผู้ใช้แล้ว':`สัญญาณขอบ ${score}/100 · ${bad} เส้นควรตรวจละเอียด · ยังไม่ยืนยัน`;
+    $('edgeQuality').textContent=KEYS.map(k=>{const q=S.edgeQuality[k]||{};return `${nameOf(k)}: ${q.source==='fallback'?'fallback (สมมติ)':q.source==='manual'?'ปรับเอง':Math.round((q.support||0)*100)+'% / MAD '+(q.spread==null?'–':q.spread.toFixed(1))+' px'}`;}).join(' · ');
+    $('precisionInfo').textContent=S.precisionText||'';
+    $('confirmEdges').checked=S.confirmed;
+  }
+  function invalidate(){
+    S.confirmed=false; if($('confirmEdges'))$('confirmEdges').checked=false;
+    if(S.results[S.side]){delete S.results[S.side];updSides();updSideBtns();}
+    invalidateReport();
+  }
+  function editLine(k,value){invalidate(); const max=isV(k)?flat.width:flat.height; S.lines[k]=Math.round(Math.max(0,Math.min(max,value))*100)/100;S.edgeQuality[k]={source:'manual',support:0,spread:null};S.precisionText='';}
+  function compareWarps(){
+    if(S.warpMode!=='precision')return;
+    const lines={...S.lines},quality=structuredClone(S.edgeQuality),base=sideMetrics(lines),mode=S.warpMode;
+    S.warpMode='curved'; let txt='Precision: ไม่สามารถเปรียบเทียบได้';
+    if(makeFlat()){detectLines();const alt=sideMetrics(S.lines);if(base.lr!=null&&base.tb!=null&&alt.lr!=null&&alt.tb!=null&&!Object.values(quality).some(q=>q.source==="fallback")&&!Object.values(S.edgeQuality).some(q=>q.source==="fallback")){const dl=Math.abs(base.lr-alt.lr),dt=Math.abs(base.tb-alt.tb);txt=`Standard vs Curved (auto): LR ${dl.toFixed(2)} pp · TB ${dt.toFixed(2)} pp${Math.max(dl,dt)>.5?' · ควรถ่ายใหม่/ตรวจละเอียด':''}`;}}
+    S.warpMode=mode;makeFlat();S.lines=lines;S.edgeQuality=quality;S.precisionText=txt;
+
   }
 
   /* ---------- flow ---------- */
@@ -857,20 +957,24 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
     wctx.imageSmoothingQuality = 'high';
     wctx.drawImage(S.src, 0, 0, work.width, work.height);
     S.srcData = wctx.getImageData(0, 0, work.width, work.height);
+    if(S.lens!==0){const w=work.width,h=work.height,src=S.srcData.data,dst=wctx.createImageData(w,h),px=[0,0,0,0],cx=(w-1)/2,cy=(h-1)/2,scale=Math.max(w,h)/2;
+      for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){const dx=(x-cx)/scale,dy=(y-cy)/scale,f=1+S.lens*(dx*dx+dy*dy);if(bilinear(src,w,h,cx+dx*f*scale,cy+dy*f*scale,px)){dst.data[i]=px[0];dst.data[i+1]=px[1];dst.data[i+2]=px[2];}dst.data[i+3]=255;}
+      wctx.putImageData(dst,0,0);S.srcData=dst;}
+
   }
 
   function runCorners(){
-    const res = autoCorners();
+    invalidate(); const res = autoCorners(); S.cornerQuality=res.ok?"detected":"review";
     S.corners = res.pts; S.mids = res.mids || straightMids(res.pts); S.csel = 0; S.dirty = true; S.pan = {x:0, y:0};
     const st = $('status');
     st.classList.toggle('warn', !res.ok);
-    st.textContent = res.cropped ? 'รูปนี้ครอบตัดชิดการ์ดแล้ว ใช้มุมของรูปได้เลย'
+    st.textContent = res.slab ? 'Slab: วางมุมบนกระดาษการ์ดจริง ไม่ใช่กรอบพลาสติก' : res.cropped ? 'ภาพอาจครอบชิดการ์ด แต่ยังไม่ยืนยันขอบรูป โปรดตรวจทั้ง 4 มุม'
       : res.ok ? 'หามุมให้แล้ว กดเลือกทีละมุมแล้วดูภาพขยายว่าจุดตรงมุมการ์ดพอดี'
       : 'หามุมอัตโนมัติไม่เจอ ลากจุดทั้ง 4 ไปวางที่มุมการ์ดเอง';
   }
 
   function setSource(src, sample){
-    S.src = src; S.isSample = sample; S.mid++; S.lines = null; hideEmpty(); $('badge').hidden = !sample; hideMsg();
+    invalidate(); S.src = src; S.isSample = sample; S.mid++; S.lines = null; hideEmpty(); $('badge').hidden = !sample; hideMsg();
     if (S.results[S.side]){ delete S.results[S.side]; updSides(); }
     buildWork(); runCorners(); setStep(1); updSideBtns();
   }
@@ -878,22 +982,23 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
   function saveSlot(){
     if (!S.src){ S.slots[S.side] = null; return; }
     S.slots[S.side] = { src:S.src, isSample:S.isSample, corners:S.corners, mids:S.mids, lines:S.lines, dirty:S.dirty,
-      csel:S.csel, sel:S.sel, step:S.step, status:$('status').textContent, statusWarn:$('status').classList.contains('warn') };
+      profile:S.profile, warpMode:S.warpMode, lens:S.lens, size:S.size, edgeQuality:structuredClone(S.edgeQuality), confirmed:S.confirmed, precisionText:S.precisionText, cornerQuality:S.cornerQuality, csel:S.csel, sel:S.sel, step:S.step, status:$('status').textContent, statusWarn:$('status').classList.contains('warn') };
   }
   function restoreSlot(side){
     const sl = S.slots[side];
-    if (!sl){ S.src = null; S.corners = null; S.mids = null; S.lines = null; showEmpty(); return; }
+    if (!sl){ S.src = null; S.corners = null; S.mids = null; S.lines = null; S.profile=side==='back'?'back':'auto'; S.lens=0; S.warpMode='standard'; S.confirmed=false; S.edgeQuality={}; syncSettings(); showEmpty(); return; }
     hideEmpty();
-    Object.assign(S, { src:sl.src, isSample:sl.isSample, corners:sl.corners, mids:sl.mids, lines:sl.lines, dirty:sl.dirty, csel:sl.csel, sel:sl.sel });
+    Object.assign(S, { src:sl.src, isSample:sl.isSample, corners:sl.corners, mids:sl.mids, lines:sl.lines, dirty:sl.dirty, csel:sl.csel, sel:sl.sel, profile:sl.profile, warpMode:sl.warpMode, lens:sl.lens, size:sl.size, edgeQuality:sl.edgeQuality, confirmed:sl.confirmed, precisionText:sl.precisionText, cornerQuality:sl.cornerQuality });
+    syncSettings();
     $('badge').hidden = !S.isSample;
     const st = $('status'); st.textContent = sl.status; st.classList.toggle('warn', sl.statusWarn);
     buildWork();
-    if (S.lines && !S.dirty) makeFlat();
+    if (S.lines && !S.dirty) {if(!makeFlat()){S.dirty=true;S.confirmed=false;}}
     setStep(sl.step);
   }
   const otherSide = () => S.side === 'front' ? 'back' : 'front';
   function showEmpty(){
-    view.hidden = true; $('badge').hidden = true; $('empty').hidden = false;
+    $('live').hidden=true;$('stage').classList.remove('has-live');view.hidden = true; $('badge').hidden = true; $('empty').hidden = false;
     $('emptyT').textContent = `ยังไม่มีรูป${SIDE_NAME[S.side]}`;
     const o = otherSide(), eb = $('emptyBack');
     eb.hidden = !S.slots[o]; eb.textContent = `← กลับไป${SIDE_NAME[o]}`;
@@ -911,12 +1016,13 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
     if (!S.src) return;
     if (n >= 2 && (S.dirty || !S.lines)){
       if (!makeFlat()){ showMsg('มุมทั้ง 4 จุดไม่เป็นรูปสี่เหลี่ยม ลองลากจุดให้อยู่คนละมุมของการ์ด'); return; }
-      detectLines(); S.sel = 'iL'; S.dirty = false;
+      detectLines(); compareWarps(); S.sel = 'iL'; S.dirty = false;
     }
+    if(n===3 && (!validLines(S.lines)||!S.confirmed)){setStep(2);showMsg('ตรวจมุมและเส้นทั้ง 8 เส้นให้ถูกต้อง แล้วติ๊กยืนยันก่อนสรุปผล');return;}
     const bw = S.bow && S.bow.max > BOW_WARN;
     for (const id of ['bendWarn', 'bendWarn3']){
       $(id).hidden = !bw;
-      if (bw) $(id).textContent = `การ์ดงอ ขอบ${SIDE_TH[S.bow.side]}โค้งประมาณ ${S.bow.max.toFixed(1)} มม. ระบบดัดภาพให้ตรงแล้ว แต่ผลอาจคลาดได้ ถ้าทำได้ให้กดการ์ดให้แบนแล้วถ่ายใหม่`;
+      if (bw) $(id).textContent = `พบแนวขอบ${SIDE_TH[S.bow.side]}โค้งประมาณ ${S.bow.max.toFixed(1)} มม. อาจเกิดจากเลนส์หรือขอบที่ตรวจผิด ผลอาจคลาดได้ ควรถ่ายใหม่บนพื้นราบโดยไม่ฝืนดัดการ์ด`;
     }
     hideMsg(); S.step = n; S.drag = false; S.pan = {x:0, y:0};
     for (const i of [1,2,3]){
@@ -953,7 +1059,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
     if (!S.src) return;
     $('zl1').textContent = fmtZ(S.lz[1]); $('zl2').textContent = fmtZ(S.lz[2]);
     if (S.step === 1){ drawCorners(); drawLoupe1(); updCornerUI(); }
-    else { drawLines(); drawLoupe2(); readout(); updChips(); if (S.step === 2) drawLive(); }
+    else { drawLines(); drawLoupe2(); readout(); updChips(); if (S.step === 2) {drawLive();qualityUI();} }
   }
 
   /* ---------- drawing ---------- */
@@ -1064,8 +1170,8 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
       strokeHalo(c, isO ? col.outer : col.inner, sel ? 2.5 : 1.25); c.restore();
     }
     const g = gaps(), ly = o.t + (o.b-o.t)*0.22, lx = o.l + (o.r-o.l)*0.22;
-    pill(c, (o.l+i.l)/2, ly, String(g.L), col); pill(c, (o.r+i.r)/2, ly, String(g.R), col);
-    pill(c, lx, (o.t+i.t)/2, String(g.T), col); pill(c, lx, (o.b+i.b)/2, String(g.B), col);
+    pill(c, (o.l+i.l)/2, ly, g.L.toFixed(1), col); pill(c, (o.r+i.r)/2, ly, g.R.toFixed(1), col);
+    pill(c, lx, (o.t+i.t)/2, g.T.toFixed(1), col); pill(c, lx, (o.b+i.b)/2, g.B.toFixed(1), col);
     if (S.step !== 2) return;
     const k = S.sel, hv = L[k]*sc;
     const hx = isV(k) ? hv : (o.l+o.r)/2, hy = isV(k) ? (o.t+o.b)/2 : hv;
@@ -1092,34 +1198,35 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
   function readout(){
     const L = S.lines; if (!L) return;
     $('meta').textContent = `${S.side === 'front' ? 'หน้าการ์ด' : 'หลังการ์ด'} · การ์ด ${SIZES[S.size][0]} × ${SIZES[S.size][1]} มม.`;
-    const g = gaps(), rat = (a,b) => (a < 0 || b < 0 || a+b <= 0) ? null : a/(a+b)*100;
-    const lr = rat(g.L, g.R), tb = rat(g.T, g.B);
+    const {g,lr,tb}=sideMetrics(L);
     $('lr').textContent = lr == null ? '–' : `${fmt1(lr)} / ${fmt1(100-lr)}`;
     $('tb').textContent = tb == null ? '–' : `${fmt1(tb)} / ${fmt1(100-tb)}`;
     $('lrBar').style.width = (lr ?? 50) + '%';
     $('tbBar').style.width = (tb ?? 50) + '%';
     const vEl = $('verdict'); vEl.className = 'verdict';
-    if (lr == null || tb == null){
+    if (lr == null || tb == null || !validLines(L)){
       $('vTitle').textContent = 'เส้นขอบในอยู่นอกขอบนอก';
       $('vSub').textContent = 'ลากเส้นประให้อยู่ด้านในของเส้นทึบ';
+    } else if (!S.confirmed){
+      vEl.classList.add('warn');$('vTitle').textContent='ยังไม่ยืนยันตำแหน่งขอบ';$('vSub').textContent='ตัวเลขเป็นค่าร่าง ไม่ใช่ผลที่พร้อมบันทึก';
     } else {
       const wLR = Math.max(lr, 100-lr), wTB = Math.max(tb, 100-tb), worst = Math.max(wLR, wTB);
       const axis = wLR >= wTB ? `ซ้าย/ขวา ${fmt1(wLR)}%` : `บน/ล่าง ${fmt1(wTB)}%`;
       const list = GR[S.side], idx = list.findIndex(([t]) => worst <= t + 1e-9);
       if (idx === -1){ vEl.classList.add('bad'); $('vTitle').textContent = `เยื้องเกินเกณฑ์ ${list[list.length-1][1]}`; }
       else { vEl.classList.add(idx === 0 ? 'good' : idx === 1 ? 'warn' : 'bad'); $('vTitle').textContent = `เซ็นเตอร์อยู่ในเกณฑ์ประมาณ ${list[idx][1]}`; }
-      $('vSub').textContent = `ด้านที่เยื้องที่สุด: ${axis}`;
+      $('vSub').textContent = `ด้านที่เยื้องที่สุด: ${axis}${Math.abs(worst-list[0][0])<=1?' · ใกล้เกณฑ์ PSA 10 ควรวัดซ้ำ':''}`;
     }
-    $('crit').textContent = (S.side === 'front' ? 'เกณฑ์หน้าการ์ดโดยประมาณ: ' : 'เกณฑ์หลังการ์ดโดยประมาณ: ') +
+    $('crit').textContent = (S.side === 'front' ? 'เกณฑ์หน้าการ์ดอ้างอิงโดยประมาณ: ' : 'เกณฑ์หลังการ์ดอ้างอิงโดยประมาณ: ') +
       GR[S.side].map(([t,l]) => `${l} ≤ ${t}/${100-t}`).join(' · ');
     const mmX = S.mm[0]/Math.max(1, L.oR-L.oL), mmY = S.mm[1]/Math.max(1, L.oB-L.oT);
     $('gapRows').innerHTML = [['L',g.L,mmX],['R',g.R,mmX],['T',g.T,mmY],['B',g.B,mmY]]
-      .map(([k,v,m]) => `<tr><td>${SIDE_TH[k]}</td><td class="n">${v}</td><td class="n">${(v*m).toFixed(2)}</td></tr>`).join('');
+      .map(([k,v,m]) => `<tr><td>${SIDE_TH[k]}</td><td class="n">${v.toFixed(2)}</td><td class="n">${(v*m).toFixed(2)}</td></tr>`).join('');
   }
 
   function updChips(){
     document.querySelectorAll('#chips .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === S.sel)));
-    $('who').textContent = nameOf(S.sel) + (S.lines ? ` · ${S.lines[S.sel]} px` : '');
+    $('who').textContent = nameOf(S.sel) + (S.lines ? ` · ${S.lines[S.sel].toFixed(2)} px` : '');
     const v = isV(S.sel);
     document.querySelectorAll('#dpad2 button').forEach(b => { b.disabled = v ? b.dataset.dx === '0' : b.dataset.dy === '0'; });
   }
@@ -1129,15 +1236,15 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
     if (!M){ el.textContent = ''; return; }
     const b = bowMM(M);
     el.classList.toggle('status', b.max > BOW_WARN); el.classList.toggle('warn', b.max > BOW_WARN);
-    el.textContent = b.max < BOW_MIN ? 'ขอบการ์ดตรง ไม่ต้องดัดขอบโค้ง'
-      : b.max <= BOW_WARN ? `ขอบโค้งเล็กน้อย (สูงสุด ${b.max.toFixed(1)} มม. ด้าน${SIDE_TH[b.side]}) ระบบจะดัดให้ตรง ผลยังเชื่อถือได้`
-      : `การ์ดน่าจะงอ ขอบ${SIDE_TH[b.side]}โค้งประมาณ ${b.max.toFixed(1)} มม. ระบบจะดัดให้ตรง แต่ผลอาจคลาดจนเปลี่ยนเกรดได้ ถ้าทำได้ให้กดการ์ดให้แบนแล้วถ่ายใหม่`;
+    el.textContent = b.max < BOW_MIN ? 'แนวขอบใกล้เคียงเส้นตรง'
+      : b.max <= BOW_WARN ? `ขอบโค้งเล็กน้อย (สูงสุด ${b.max.toFixed(1)} มม. ด้าน${SIDE_TH[b.side]}) อาจเกิดจากเลนส์หรือการตรวจขอบ`
+      : `แนวขอบโค้ง ขอบ${SIDE_TH[b.side]}โค้งประมาณ ${b.max.toFixed(1)} มม. ผลอาจคลาดจนเปลี่ยนเกรดได้ ควรถ่ายใหม่โดยไม่ฝืนดัดการ์ด`;
   }
 
   /* ---------- interaction ---------- */
   function moveLine(k, by){
     const max = isV(k) ? flat.width : flat.height;
-    S.lines[k] = Math.max(0, Math.min(max, S.lines[k] + by)); render();
+    editLine(k,S.lines[k]+by); render();
   }
   /* Bend levels (mm of bow): below BOW_MIN is photo noise; above BOW_WARN the result may shift a grade. */
   const BOW_MIN = 0.2, BOW_WARN = 0.5;
@@ -1145,7 +1252,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
   /* Move point idx (0-3 corners, 4-7 edge mids T,R,B,L). A corner drags its two neighbouring mids half-way along. */
   function setPoint(idx, x, y){
     const P = allPts()[idx], nx = Math.max(0, Math.min(work.width, x)), ny = Math.max(0, Math.min(work.height, y));
-    const dx = nx - P.x, dy = ny - P.y; P.x = nx; P.y = ny; S.dirty = true;
+    const dx = nx - P.x, dy = ny - P.y; invalidate(); P.x = nx; P.y = ny; S.dirty = true;
     if (idx < 4) for (const j of [idx, (idx+3)%4]){ S.mids[j].x += dx/2; S.mids[j].y += dy/2; }
   }
   function moveCorner(dx, dy){
@@ -1192,7 +1299,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
     if (!S.lines || S.step !== 2){ view.style.cursor = 'default'; return; }
     if (S.drag){
       const max = isV(S.sel) ? flat.width : flat.height;
-      S.lines[S.sel] = Math.max(0, Math.min(max, Math.round(isV(S.sel) ? p.x : p.y)));
+      editLine(S.sel,isV(S.sel)?p.x:p.y);
       S.ptr = p; render();
     } else {
       const k = hitLine(p, 10);
@@ -1203,7 +1310,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
   view.addEventListener('pointerup', endDrag);
   view.addEventListener('pointercancel', endDrag);
   view.addEventListener('keydown', e => {
-    const step = e.shiftKey ? 10 : 1;
+    const step = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
     const dir = { ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1] }[e.key];
     if (!dir) return;
     if (S.step === 1 && S.corners){ moveCorner(dir[0]*step, dir[1]*step); e.preventDefault(); }
@@ -1264,7 +1371,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
         setPoint(S.csel, D.t0.x + dx, D.t0.y + dy);
       } else {
         const k = S.sel, max = isV(k) ? flat.width : flat.height;
-        S.lines[k] = Math.max(0, Math.min(max, Math.round(isV(k) ? D.t0.x + dx : D.t0.y + dy)));
+        editLine(k,isV(k)?D.t0.x+dx:D.t0.y+dy);
       }
       const t = loupeTarget(); S.pan = { x:D.C0.x - t.x, y:D.C0.y - t.y };
       render();
@@ -1288,9 +1395,15 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
   $('back1').addEventListener('click', () => setStep(1));
   $('back2').addEventListener('click', () => setStep(2));
   $('redetectC').addEventListener('click', () => { if (S.src){ runCorners(); render(); } });
-  $('straighten').addEventListener('click', () => { if (S.corners){ S.mids = straightMids(S.corners); S.dirty = true; render(); } });
-  $('redetectL').addEventListener('click', () => { if (S.step === 2){ detectLines(); render(); } });
-  $('size').addEventListener('change', e => { S.size = e.target.value; S.dirty = true; });
+  $('straighten').addEventListener('click', () => { if (S.corners){ invalidate(); S.mids = straightMids(S.corners); S.dirty = true; render(); } });
+  $('redetectL').addEventListener('click', () => { if (S.step === 2){ invalidate(); detectLines(); compareWarps();render(); } });
+  function syncSettings(){ $('profile').value=S.profile;$('warpMode').value=S.warpMode;$('size').value=S.size;$('lens').value=S.lens;$('lensVal').textContent=Number(S.lens).toFixed(3);$('profileHint').textContent=S.profile==='slab'?'วางมุมกระดาษเองทุกมุม · ระวังแสงสะท้อนและขอบพลาสติก':S.profile==='auto'?'ตรวจจับทั่วไป · เลือกโปรไฟล์เฉพาะถ้าขอบไม่ชัด':'โปรไฟล์เฉพาะ: ปรับน้ำหนักความต่างสีในขั้นละเอียด (ทดลอง)';}
+  $('size').addEventListener('change',e=>{invalidate();S.size=e.target.value;S.dirty=true;render();});
+  $('profile').addEventListener('change',e=>{S.profile=e.target.value;syncSettings();runCorners();render();});
+  $('warpMode').addEventListener('change',e=>{invalidate();S.warpMode=e.target.value;S.dirty=true;render();});
+  $('lens').addEventListener('change',e=>{S.lens=+e.target.value;syncSettings();buildWork();runCorners();render();});
+  $('lens').addEventListener('input',e=>$('lensVal').textContent=(+e.target.value).toFixed(3));
+  $('confirmEdges').addEventListener('change',e=>{if(e.target.checked&&!validLines(S.lines)){e.target.checked=false;showMsg('ลำดับเส้นไม่ถูกต้อง: ขอบนอกต้องครอบขอบในทั้งสี่ด้าน');return;}if(!e.target.checked)invalidate();else {S.confirmed=true;hideMsg();}qualityUI();readout();});
 
   function setSide(side){
     if (side === S.side) return;
@@ -1312,7 +1425,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
     renderDefects(); scheduleReport();
   });
   function newCard(){
-    S.slots = { front:null, back:null }; S.results = {}; S.src = null; S.side = 'front'; S.defects = []; renderDefects();
+    invalidateReport();S.confirmed=false;S.profile="auto";S.warpMode="standard";S.lens=0;S.edgeQuality={};syncSettings();S.slots = { front:null, back:null }; S.results = {}; S.src = null; S.side = 'front'; S.defects = []; renderDefects();
     $('cardName').value = ''; $('cardNote').value = '';
     const im = $('reportImg'); im.hidden = true; reportBlob = null;
     updSides(); updSideBtns(); showEmpty();
@@ -1322,9 +1435,9 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
   $('sample').addEventListener('click', () => setSource(makeSample(), true));
 
   /* ---------- summary report image ---------- */
-  const bendNote = () => { const b = Math.max(0, ...Object.values(S.results).map(r => r.bow || 0)); return b >= BOW_MIN ? ` · ภาพผ่านการดัดขอบโค้ง (โค้งสูงสุด ${b.toFixed(1)} มม.)` : ''; };
+  const bendNote = () => { const b = Math.max(0, ...Object.values(S.results).filter(r=>r.warpMode==='curved').map(r => r.bow || 0)); return b >= BOW_MIN ? ` · ดัดขอบโค้ง (ประมาณ ${b.toFixed(1)} มม.)` : ''; };
   const bendLines = () => ['front','back'].filter(k => S.results[k] && S.results[k].bow > BOW_WARN)
-    .map(k => `${SIDE_NAME[k]}ผ่านการดัดขอบโค้ง (ขอบ${SIDE_TH[S.results[k].bowSide]}โค้ง ${S.results[k].bow.toFixed(1)} มม.) ผลอาจคลาดได้`);
+    .map(k => `${SIDE_NAME[k]}พบขอบโค้ง (ขอบ${SIDE_TH[S.results[k].bowSide]}โค้ง ${S.results[k].bow.toFixed(1)} มม.) ผลอาจคลาดได้`);
   const fullNote = () => [$('cardNote').value.trim(), ...bendLines()].filter(Boolean).join('\n');
   const SIDE_NAME = { front:'หน้าการ์ด', back:'หลังการ์ด' };
   function sideMetrics(L){
@@ -1338,12 +1451,12 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
     const hit = GR[side].find(([t]) => worst <= t + 1e-9);
     return { worst, n: hit ? +hit[1].slice(4) : null, lim: hit ? hit[0] : null };
   }
-  const ratioTxt = w => `${Math.round(w)}/${100-Math.round(w)}`;
+  const ratioTxt = w => `${w.toFixed(1)}/${(100-w).toFixed(1)}`;
 
   function snapshot(){
-    if (!S.lines) return;
+    if (!validLines(S.lines)||!S.confirmed) return;
     const c = document.createElement('canvas'); c.width = flat.width; c.height = flat.height; c.getContext('2d').drawImage(flat, 0, 0);
-    S.results[S.side] = { mid:S.mid, lines:{ ...S.lines }, mm:[...S.mm], img:c, bow:S.bow ? S.bow.max : 0, bowSide:S.bow ? S.bow.side : 'T' };
+    S.results[S.side] = { mid:S.mid, lines:{ ...S.lines }, mm:[...S.mm], img:c, confirmed:true, profile:S.profile, warpMode:S.warpMode, lens:S.lens, bow:S.bow ? S.bow.max : 0, bowSide:S.bow ? S.bow.side : 'T' };
     updSides(); updSideBtns(); scheduleReport();
   }
   function updSides(){
@@ -1363,13 +1476,14 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
       : miss.length === 2 ? 'ยังไม่มีผลการวัด' : 'ภาพสรุปใช้ผลทั้งหน้าและหลังการ์ด';
   }
 
-  let reportTimer = null, reportBlob = null, reportUrl = null;
+  let reportTimer = null, reportBlob = null, reportUrl = null, reportRevision=0;
+  function invalidateReport(){clearTimeout(reportTimer);reportRevision++;reportBlob=null;$('reportImg').hidden=true;$('saveReport').disabled=true;if(reportUrl){URL.revokeObjectURL(reportUrl);reportUrl=null;}}
   function scheduleReport(){
-    clearTimeout(reportTimer);
+    invalidateReport();const revision=reportRevision;
     reportTimer = setTimeout(async () => {
       if (!Object.keys(S.results).length) return;
-      const blob = await buildReport(); if (!blob) return;
-      reportBlob = blob; if (reportUrl) URL.revokeObjectURL(reportUrl);
+      const blob = await buildReport(); if (!blob||revision!==reportRevision) return;
+      reportBlob = blob; $('saveReport').disabled=false;if (reportUrl) URL.revokeObjectURL(reportUrl);
       reportUrl = URL.createObjectURL(blob); const im = $('reportImg'); im.src = reportUrl; im.hidden = false;
     }, 250);
   }
@@ -1435,7 +1549,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
       per[k] = { r, L, m, gr, mm:{ L:m.g.L*mmX, R:m.g.R*mmX, T:m.g.T*mmY, B:m.g.B*mmY } };
     }
     const gs = sides.map(k => per[k].gr);
-    const overall = gs.length && gs.every(x => x && x.n) ? Math.min(...gs.map(x => x.n)) : null;
+    const overall = gs.length===2 && gs.every(x => x && x.n) ? Math.min(...gs.map(x => x.n)) : null;
     const now = new Date(), p2 = n => String(n).padStart(2, '0');
     return { sides, per, hero:sides[0], overall,
       name:$('cardName').value.trim(), note:fullNote(),
@@ -1511,7 +1625,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
     const big = D.overall ? String(D.overall) : '–';
     tx(g, big, 474, ny + 190, `600 200px ${RF.D}`, D.overall ? gColor(D.overall) : K.mute);
     g.font = `600 200px ${RF.D}`; const bx = 480 + g.measureText(big).width + 34;
-    tx(g, D.overall ? 'CENTERING ONLY' : 'เกินเกณฑ์', bx, ny + 66, `600 26px ${RF.D}`, K.ink, 'left', 2);
+    tx(g, D.overall ? 'CENTERING ONLY' : 'ยังไม่สรุปรวม', bx, ny + 66, `600 26px ${RF.D}`, K.ink, 'left', 2);
     ['front','back'].forEach((k, i) => {
       const Q = D.per[k], t = !Q ? `${SIDE_NAME[k]}  ยังไม่วัด` : !Q.gr ? `${SIDE_NAME[k]}  วัดไม่ได้` : `${SIDE_NAME[k]}  ${ratioTxt(Q.gr.worst)}  ·  ${Q.gr.n ? 'PSA ' + Q.gr.n : 'เกินเกณฑ์'}`;
       tx(g, t, bx, ny + 122 + i*40, `500 24px ${RF.B}`, Q ? K.ink : K.mute);
@@ -1640,7 +1754,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
       const f = D.per.front && D.per.front.gr ? levelFor(G.front, D.per.front.gr.worst) : undefined;
       const b = D.per.back && D.per.back.gr ? levelFor(G.back, D.per.back.gr.worst) : undefined;
       const vals = [f, b].filter(v => v !== undefined);
-      const all = vals.length && vals.every(v => v !== null) ? Math.min(...vals) : (vals.length ? null : undefined);
+      const all = vals.length===2 ? (vals.every(v => v !== null)?Math.min(...vals):null) : undefined;
       return { ...G, f, b, all };
     });
   }
@@ -1686,7 +1800,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
       g.beginPath(); g.arc(cx, cy + s*0.25, s*0.065, 0, Math.PI*2); g.fill();
     };
     warn(92, 100, 64);
-    T('ประเมินเซ็นเตอร์จากรูปถ่ายเท่านั้น', 140, 92, `400 20px ${FB}`, '#FFFFFF');
+    T('ยืนยันเส้นโดยผู้ใช้ · ประเมินจากรูปถ่าย', 140, 92, `400 20px ${FB}`, '#FFFFFF');
     T('ไม่ใช่ผลเกรดจริงจากบริษัทเกรดการ์ด', 140, 124, `400 20px ${FB}`, '#FFFFFF');
     g.save(); g.font = `italic 800 118px ${FK}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     g.fillStyle = K.bg; g.fillText('TRC TCG', 807, 137); g.fillStyle = K.ink; g.fillText('TRC TCG', 800, 130); g.restore();
@@ -1695,8 +1809,8 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
     T(D.dateTh, 1540, 142, `400 20px ${FB}`, '#FFFFFF', 'right');
 
     const GT = graderTable(D);
-    const sideAvg = k => avgOf(GT.map(r => r[k === 'front' ? 'f' : 'b']));
-    const overall = avgOf(GT.map(r => r.all));
+    const sideAvg = k => D.per[k]?.gr?.n??null;
+    const overall = D.overall;
 
     /* left: centering numbers */
     panel(48, 262, 440, 1250);
@@ -1710,13 +1824,13 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
       T(ratioTxt(Q.gr.worst), cx, 468, `400 62px ${FA}`, K.ink, 'center');
       T(`L ${fmt1(Q.m.lr)} / R ${fmt1(100-Q.m.lr)}`, cx, 504, `500 19px ${FM}`, K.mute, 'center');
       T(`T ${fmt1(Q.m.tb)} / B ${fmt1(100-Q.m.tb)}`, cx, 534, `500 19px ${FM}`, K.mute, 'center');
-      const a = sideAvg(k); T(a == null ? 'เกินเกณฑ์' : `เฉลี่ย ${avgTxt(a)}`, cx, 570, `italic 700 22px ${FK}`, K.redT, 'center');
+      const a = sideAvg(k); T(a == null ? 'เกินเกณฑ์' : `PSA CT ${avgTxt(a)}`, cx, 570, `italic 700 22px ${FK}`, K.redT, 'center');
     });
     hr(80, 456, 600);
     const big = overall == null ? '–' : (overall >= 9.995 ? '10' : overall.toFixed(1));
     g.save(); g.font = `400 210px ${FA}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     g.fillStyle = K.red; g.fillText(big, 280, 800); g.fillStyle = overall == null ? K.mute : K.ink; g.fillText(big, 268, 790); g.restore();
-    tag(overall == null ? 'OUT OF RANGE' : 'CENTERING ONLY', 268, 846, `400 30px ${FA}`, K.ink, K.bg, { rot:-3, sp:6, padX:22, h:50 });
+    tag(overall == null ? 'NO COMBINED CT' : 'PSA CT ONLY', 268, 846, `400 30px ${FA}`, K.ink, K.bg, { rot:-3, sp:6, padX:22, h:50 });
     hr(80, 456, 906);
     T('ความกว้างขอบ (มม. ประมาณ)', 268, 950, `400 21px ${FB}`, K.mute, 'center');
     T('ด้าน', 82, 990, `400 18px ${FB}`, K.mute); T('หน้า', 344, 990, `400 18px ${FB}`, K.mute, 'right'); T('หลัง', 456, 990, `400 18px ${FB}`, K.mute, 'right');
@@ -1786,7 +1900,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
       g.fillStyle = ok && v >= 10 ? K.bg : K.ink; g.fillText(ok ? gNum(v) : (v === null ? '<' : '–'), 0, 2); g.restore();
     });
     T('ป้ายขาว = 10 · ป้ายแดง = 9–9.5 · กรอบแดง = ต่ำกว่า 9', 800, 1446, `400 16px ${FB}`, K.mute, 'center');
-    T('เกณฑ์ BGS และ TAG จากแหล่งรอง · TAG ไม่มีเกณฑ์ระดับ 9', 800, 1472, `400 16px ${FB}`, K.mute, 'center');
+    T('เกณฑ์อ้างอิงเดิมโดยประมาณ · ไม่ใช่คะแนนเกรดจริง', 800, 1472, `400 16px ${FB}`, K.mute, 'center');
 
     /* right: front and back corners */
     panel(1112, 262, 440, 1250);
@@ -1854,7 +1968,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
 
   function showMsg(t){ const m = $('msg'); m.textContent = t; m.hidden = false; }
   function hideMsg(){ $('msg').hidden = true; }
-  const loadImg = f => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(f); });
+  const loadImg = f => new Promise((res, rej) => {const reader=new FileReader();reader.onerror=rej;reader.onload=()=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=reader.result;};reader.readAsDataURL(f);});
   /* One photo goes to the side on screen. Two photos: first is the front, second the back. */
   async function loadFiles(list){
     const fs = [...(list || [])].filter(f => f && f.type.startsWith('image/'));
@@ -1863,8 +1977,8 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
       if (fs.length >= 2){
         const [a, b] = await Promise.all(fs.slice(0, 2).map(loadImg));
         saveSlot();
-        S.side = 'back'; setSource(b, false); saveSlot();
-        S.side = 'front'; setSource(a, false);
+        S.slots.front=null;S.slots.back=null;S.side='back';S.profile='back';S.lens=0;S.warpMode='standard';syncSettings();setSource(b,false);saveSlot();
+        S.side='front';S.profile='auto';S.lens=0;S.warpMode='standard';syncSettings();setSource(a,false);
         updSideBtns();
       } else setSource(await loadImg(fs[0]), false);
     } catch (_){ showMsg('เปิดรูปนี้ไม่ได้ ถ้าเป็นไฟล์ HEIC จาก iPhone ให้บันทึกเป็น .jpg ก่อนแล้วเลือกใหม่'); }
@@ -1885,7 +1999,7 @@ h1{font-family:var(--f-display);font-style:italic;font-weight:800;font-size:clam
   new MutationObserver(render).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render); } catch(_){}
 
-  const start = () => setSource(makeSample(), true);
+  const start = () => {syncSettings();setSource(makeSample(),true);};
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); else start();
 })();
 </script>
